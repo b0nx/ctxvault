@@ -14,6 +14,25 @@ logger = logging.getLogger(__name__)
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--agent", type=str, default=None)
+parser.add_argument(
+    "--transport",
+    choices=["stdio", "streamable-http", "sse"],
+    default="stdio",
+    help="MCP transport (default: stdio). Use streamable-http to serve the "
+    "vaults as a shared network service reachable by multiple agents.",
+)
+parser.add_argument(
+    "--host",
+    type=str,
+    default="127.0.0.1",
+    help="bind address for HTTP transports (default: 127.0.0.1)",
+)
+parser.add_argument(
+    "--port",
+    type=int,
+    default=8421,
+    help="port for HTTP transports (default: 8421)",
+)
 args, _ = parser.parse_known_args()
 
 @asynccontextmanager
@@ -30,7 +49,7 @@ async def lifespan(server):
 
 AGENT_ID = args.agent
 
-mcp = FastMCP("ctxvault", lifespan=lifespan)
+mcp = FastMCP("ctxvault", lifespan=lifespan, host=args.host, port=args.port)
 
 warmup_complete = asyncio.Event()
 
@@ -183,7 +202,7 @@ def read_skill(vault_name: str, skill_name: str)-> SkillResponse:
         raise ValueError(e)
 
 def main():
-    mcp.run(transport="stdio")
+    mcp.run(transport=args.transport)
 
 if __name__ == "__main__":
     main()
